@@ -72,17 +72,6 @@ Signing in happens on Google's own page; the app never sees your password. It ke
 
 Downloading a lot while signed in can get an account flagged by YouTube. If you download often, a second account is the safer choice.
 
-## Build
-
-You need a JDK (17 or newer) and the Android SDK.
-
-```
-./gradlew assembleDebug
-./gradlew testDebugUnitTest
-```
-
-A release build is signed when a `keystore.properties` file (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) lies next to `settings.gradle.kts`.
-
 ## License
 
 Spinel YouTube Downloader is open source under the [GPL-3.0 license](LICENSE). You are free to use, change and share it, as long as what you share stays open under the same license.
