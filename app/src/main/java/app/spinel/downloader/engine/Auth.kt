@@ -208,7 +208,9 @@ class Auth(private val context: Context) {
             fun text(v: JsonElement?) = (v as? JsonObject)?.string("simpleText").orEmpty()
             val name = text(selected.at("accountName")).ifEmpty { text(header.at("name")) }
             val photo = (selected.at("accountPhoto", "thumbnails", 0) as? JsonObject)?.string("url").orEmpty()
-            return Account(name = name, email = text(header.at("email")), photo = photo)
+            // The picture's address is sometimes given without its "https:".
+            val address = if (photo.startsWith("//")) "https:$photo" else photo
+            return Account(name = name, email = text(header.at("email")), photo = address)
         }
 
         private fun JsonElement?.at(vararg path: Any): JsonElement? {
