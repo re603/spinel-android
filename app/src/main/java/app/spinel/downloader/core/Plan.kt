@@ -28,8 +28,10 @@ data class Plan(
     val args: List<String>,
     /** Extension of the finished file. */
     val ext: String,
-    /** Download size when YouTube states it. */
+    /** Size of the finished file when YouTube states it; unknown when the file is converted. */
     val total: Long?,
+    /** Bytes to download, which a conversion does not change. */
+    val fetch: Long? = total,
     /** Conversion after download, if any. */
     val convert: ConvertTarget? = null,
     /** While converting, the audio is kept as it is (it is already AAC). */
@@ -58,6 +60,7 @@ object Planner {
                 args = videoArgs(choice),
                 ext = "mov",
                 total = null,
+                fetch = choice.size,
                 convert = ConvertTarget.ProRes,
                 resolution = choice.resolution,
             )
@@ -71,6 +74,7 @@ object Planner {
                 args = videoArgs(best),
                 ext = "mp4",
                 total = null,
+                fetch = best.size,
                 convert = ConvertTarget.H264,
                 copyAudio = best.acodec == AudioCodec.Aac,
                 resolution = choice.resolution,

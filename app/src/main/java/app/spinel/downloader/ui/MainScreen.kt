@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -46,6 +48,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -84,6 +88,13 @@ fun MainScreen(model: MainModel) {
         val cards: LazyListScope.() -> Unit = {
             cards(model, settings, signedIn, setup)
         }
+        // A new link's card is the first thing in the list: bring it into
+        // view, wherever the list was scrolled to.
+        val cardList = rememberLazyListState()
+        val shown = model.preview?.url ?: model.list?.url
+        LaunchedEffect(shown) {
+            if (shown != null) cardList.animateScrollToItem(0)
+        }
         if (wide) {
             Row(Modifier.fillMaxSize()) {
                 Column(Modifier.weight(0.46f).fillMaxHeight().padding(start = 24.dp, end = 12.dp)) {
@@ -91,6 +102,7 @@ fun MainScreen(model: MainModel) {
                     LinkField(model)
                     LazyColumn(
                         Modifier.fillMaxSize(),
+                        state = cardList,
                         contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -144,6 +156,7 @@ fun MainScreen(model: MainModel) {
                 } else {
                     LazyColumn(
                         Modifier.fillMaxSize(),
+                        state = cardList,
                         contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
@@ -236,6 +249,7 @@ private fun Header(model: MainModel, signedIn: Boolean, account: Account?) {
                 Modifier
                     .clip(CircleShape)
                     .clickable { model.showSettings = true }
+                    .semantics { contentDescription = "YouTube account" }
                     .padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

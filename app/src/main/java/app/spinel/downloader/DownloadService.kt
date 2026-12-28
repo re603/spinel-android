@@ -112,10 +112,10 @@ class DownloadService : Service() {
         val one = active.singleOrNull()
         val converting = active.firstOrNull { it.state == JobState.Converting }
         val running = active.filter { it.state == JobState.Downloading }
-        val known = running.isNotEmpty() && running.all { it.total != null }
+        val known = running.isNotEmpty() && running.all { (it.fetch ?: it.total) != null }
         val fraction = when {
             one?.state == JobState.Converting -> one.fraction
-            known -> running.sumOf { it.downloaded }.toDouble() / running.sumOf { it.total ?: 0 }.coerceAtLeast(1)
+            known -> running.sumOf { it.downloaded }.toDouble() / running.sumOf { it.fetch ?: it.total ?: 0 }.coerceAtLeast(1)
             else -> null
         }
         val percent = fraction?.let { (it * 100).roundToInt().coerceIn(0, 100) }

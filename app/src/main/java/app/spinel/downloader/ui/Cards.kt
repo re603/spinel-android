@@ -426,13 +426,19 @@ fun JobRow(model: MainModel, job: Job, signedIn: Boolean, modifier: Modifier = M
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(4.dp))
+                // Quality and size on one line, the technical details below:
+                // a phone is too narrow for all of it side by side.
+                val size = formatSize(file?.size ?: job.total)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Chip(job.label)
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        joinDots(job.detail, formatSize(file?.size ?: job.total)),
-                        color = c.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
+                    if (size.isNotEmpty()) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(size, color = c.fg, fontSize = 12.sp, maxLines = 1)
+                    }
+                }
+                if (job.detail.isNotEmpty()) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(job.detail, color = c.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (job.active) {
@@ -475,7 +481,7 @@ fun JobRow(model: MainModel, job: Job, signedIn: Boolean, modifier: Modifier = M
             }
             else -> {
                 val fraction: Float? = when (job.state) {
-                    JobState.Downloading -> job.total?.takeIf { it > 0 }?.let { (job.downloaded.toDouble() / it).toFloat() }
+                    JobState.Downloading -> (job.fetch ?: job.total)?.takeIf { it > 0 }?.let { (job.downloaded.toDouble() / it).toFloat() }
                     JobState.Converting -> job.fraction?.toFloat()
                     else -> null
                 }

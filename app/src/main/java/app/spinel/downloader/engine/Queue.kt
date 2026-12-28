@@ -99,6 +99,8 @@ data class Job(
     val label: String,
     val detail: String,
     val total: Long?,
+    /** Bytes to download when that is not the finished file's size (conversions). */
+    val fetch: Long? = null,
     val state: JobState = JobState.Queued,
     val downloaded: Long = 0,
     val speed: Double? = null,
@@ -242,7 +244,7 @@ class DownloadQueue(private val app: Spinel, private val analyzer: Analyzer) {
             Planner.video(video.formats, request.resolution, settings.plan, request.editor)
                 ?: throw YtError.Other("This video has no downloadable video stream.")
         }
-        patch(key) { it.copy(title = video.title, label = plan.label, detail = plan.detail, total = plan.total) }
+        patch(key) { it.copy(title = video.title, label = plan.label, detail = plan.detail, total = plan.total, fetch = plan.fetch) }
 
         var base = safeName(video.title)
         request.index?.let { base = String.format(java.util.Locale.US, "%02d - %s", it, base) }
@@ -250,9 +252,9 @@ class DownloadQueue(private val app: Spinel, private val analyzer: Analyzer) {
 
         val dir = app.storage.jobDir(key)
         dir.listFiles()?.forEach { it.deleteRecursively() }
-        emit(Progress(Stage.Downloading, total = plan.total))
+        emit(Progress(Stage.Downloading, total = plan.fetch))
         // Short working names: the long title is only used for the finished file.
-        var finished = app.engine.download(video.infoJson, plan.args, File(dir, "media"), plan.total, ::emit)
+        var finished = app.engine.download(video.infoJson, plan.args, File(dir, "media"), plan.fetch, ::emit)
 
         val target = plan.convert
         if (target != null) {
