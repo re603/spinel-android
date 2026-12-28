@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Spinel</string>
+    <string name="app_full_name">Spinel YouTube Downloader</string>
+    <string name="channel_downloads">Downloads</string>
+    <string name="channel_downloads_description">Shows the progress of running downloads</string>
+    <string name="channel_finished">Finished downloads</string>
+</resources>
