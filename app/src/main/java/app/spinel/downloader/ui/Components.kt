@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.spinel.downloader.engine.Web
+import kotlinx.coroutines.delay
 
 val CardShape = RoundedCornerShape(16.dp)
 val ControlShape = RoundedCornerShape(12.dp)
@@ -334,7 +335,17 @@ fun RemoteImage(
     val context = LocalContext.current.applicationContext
     var image by remember(url) { mutableStateOf(url?.let(Web::cached)) }
     LaunchedEffect(url) {
-        if (image == null && !url.isNullOrEmpty()) image = Web.picture(context, url)
+        if (url.isNullOrEmpty()) return@LaunchedEffect
+        // A picture that did not arrive is asked for again for as long as
+        // its place is on screen: the connection may have come back.
+        var pause = 2_000L
+        while (image == null) {
+            image = Web.picture(context, url)
+            if (image == null) {
+                delay(pause)
+                pause = (pause * 2).coerceAtMost(30_000L)
+            }
+        }
     }
     Box(modifier.clip(shape).background(Ui.colors.panel2)) {
         image?.let {
