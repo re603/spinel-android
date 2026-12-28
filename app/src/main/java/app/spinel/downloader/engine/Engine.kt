@@ -18,10 +18,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import java.io.File
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicLong
+import java.util.zip.ZipInputStream
 
 enum class Stage {
     /** Analysing the link (playlist items and stale analyses). */
@@ -70,6 +72,11 @@ class Engine(private val context: Context, private val auth: Auth) {
     private val ytdlp = File(File(base, YoutubeDL.ytdlpDirName), YoutubeDL.ytdlpBin)
     private val tmp = File(context.cacheDir, "tmp")
     private val cache = File(context.cacheDir, "yt-dlp")
+    private val plugins = File(base, "plugins")
+    private val unpackedRoot = File(base, "yt-dlp-files")
+
+    /** What Python is given to run: yt-dlp unpacked, or the packed file when unpacking failed. */
+    @Volatile private var program: File = ytdlp
     private val prefs = context.getSharedPreferences("engine", Context.MODE_PRIVATE)
     private val runId = AtomicLong()
 
@@ -111,11 +118,14 @@ class Engine(private val context: Context, private val auth: Auth) {
                 cache.mkdirs()
                 YoutubeDL.init(context)
                 FFmpeg.init(context)
+                installPlugin()
+                trimKeptPlayers()
             }
             if (prefs.getString(KEY_VERSION, null) == null) {
                 setupState.value = Setup.Working("Getting the latest download engine…")
                 update(force = true)
             }
+            withContext(Dispatchers.IO) { unpack(removeOld = true) }
             setupState.value = Setup.Ready
             true
         } catch (e: Exception) {
@@ -126,6 +136,85 @@ class Engine(private val context: Context, private val auth: Auth) {
             )
             false
         }
+    }
+
+    /**
+     * Puts the app's own yt-dlp add-on in place: it keeps the result of
+     * taking YouTube's player script apart, which otherwise costs many
+     * seconds for every single video.
+     */
+    private fun installPlugin() {
+        val target = File(plugins, "spinel/yt_dlp_plugins/extractor/kept_player.py")
+        val source = context.assets.open("engine/kept_player.py").use { it.readBytes() }
+        if (target.exists() && target.readBytes().contentEquals(source)) return
+        target.parentFile?.mkdirs()
+        target.writeBytes(source)
+    }
+
+    /**
+     * yt-dlp arrives as one packed file, which Python has to compile afresh
+     * at every start. Unpacked into plain files, Python keeps the compiled
+     * form next to them and every start is shorter. If anything goes wrong
+     * here the packed file stays in use.
+     */
+    private fun unpack(removeOld: Boolean) {
+        try {
+            val target = File(unpackedRoot, "${ytdlp.length()}-${ytdlp.lastModified()}")
+            if (!File(target, "__main__.py").exists()) {
+                val work = File(unpackedRoot, target.name + ".part")
+                work.deleteRecursively()
+                val inside = work.canonicalPath + File.separator
+                ytdlp.inputStream().buffered().use { raw ->
+                    // The file begins with a line for Unix shells; the archive follows it.
+                    val head = ByteArray(1024)
+                    raw.mark(head.size)
+                    var read = 0
+                    while (read < head.size) {
+                        val n = raw.read(head, read, head.size - read)
+                        if (n < 0) break
+                        read += n
+                    }
+                    val start = (0..read - 4).firstOrNull {
+                        head[it] == 'P'.code.toByte() && head[it + 1] == 'K'.code.toByte() &&
+                            head[it + 2] == 3.toByte() && head[it + 3] == 4.toByte()
+                    } ?: throw IOException("No archive in the file")
+                    raw.reset()
+                    var skipped = 0L
+                    while (skipped < start) skipped += raw.skip(start - skipped).also { if (it <= 0) throw IOException("Short file") }
+                    ZipInputStream(raw).use { zip ->
+                        while (true) {
+                            val entry = zip.nextEntry ?: break
+                            val out = File(work, entry.name)
+                            if (!out.canonicalPath.startsWith(inside)) throw IOException("Entry outside the folder")
+                            if (entry.isDirectory) {
+                                out.mkdirs()
+                                continue
+                            }
+                            out.parentFile?.mkdirs()
+                            out.outputStream().use { zip.copyTo(it) }
+                        }
+                    }
+                }
+                if (!File(work, "__main__.py").exists() || !File(work, "yt_dlp/YoutubeDL.py").exists()) {
+                    throw IOException("The unpacked files are incomplete")
+                }
+                target.deleteRecursively()
+                if (!work.renameTo(target)) throw IOException("Could not put the unpacked files in place")
+            }
+            program = target
+            if (removeOld) unpackedRoot.listFiles()?.filter { it != target }?.forEach { it.deleteRecursively() }
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not unpack yt-dlp; using the packed file", e)
+            program = ytdlp
+        }
+    }
+
+    /** Kept players are large; only the newest few are of any use. */
+    private fun trimKeptPlayers() {
+        File(cache, "challenge-solver").listFiles { file -> file.name.startsWith("player") }
+            ?.sortedByDescending { it.lastModified() }
+            ?.drop(KEPT_PLAYERS)
+            ?.forEach { it.delete() }
     }
 
     private class UpdateFailed(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -163,6 +252,8 @@ class Engine(private val context: Context, private val auth: Auth) {
                     fresh.delete()
                 }
                 prefs.edit().putString(KEY_VERSION, tag).apply()
+                // Older unpacked copies stay until the next start: a running download may be using one.
+                unpack(removeOld = false)
                 true
             } catch (e: UpdateFailed) {
                 throw e
@@ -259,10 +350,11 @@ class Engine(private val context: Context, private val auth: Auth) {
         val cookies = auth.cookies()?.let { CookieFile(it) }
         val command = buildList {
             add(python.path)
-            add(ytdlp.path)
+            add(program.path)
             addAll(listOf("--no-js-runtimes", "--js-runtimes", "quickjs:${runtime.path}"))
             addAll(listOf("--ignore-config", "--no-update", "--encoding", "utf-8"))
             addAll(listOf("--cache-dir", cache.path, "--ffmpeg-location", ffmpeg.path))
+            addAll(listOf("--no-plugin-dirs", "--plugin-dirs", plugins.path))
             if (cookies != null) addAll(listOf("--cookies", cookies.file.path))
             addAll(args)
         }
@@ -466,6 +558,7 @@ class Engine(private val context: Context, private val auth: Auth) {
         private const val RELEASES = "https://github.com/yt-dlp/yt-dlp/releases"
         private const val KEY_VERSION = "ytdlp_version"
         private const val TAG = "Spinel"
+        private const val KEPT_PLAYERS = 3
         private const val PROGRESS_TEMPLATE =
             "download:PROG|%(progress.status)s|%(info.format_id)s|%(progress.downloaded_bytes)s|%(progress.speed)s|%(progress.eta)s"
     }
