@@ -20,6 +20,7 @@ import app.spinel.downloader.engine.Playlist
 import app.spinel.downloader.engine.Request
 import app.spinel.downloader.engine.SavedFile
 import app.spinel.downloader.engine.Settings
+import app.spinel.downloader.engine.Setup
 import app.spinel.downloader.engine.Web
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -153,6 +154,11 @@ class MainModel(application: Application) : AndroidViewModel(application) {
             list?.takeIf { it.data == null }?.let { launch { loadPlaylist(it.url) } }
             if (!firstRun) refreshEngine(force = true)
         }
+    }
+
+    /** The app is in front again: a set-up that failed for want of a connection gets another go. */
+    fun resumed() {
+        if (setup.value is Setup.Failed) prepare()
     }
 
     // ------------------------------------------------------------ link field

@@ -1,6 +1,7 @@
 package app.spinel.downloader.engine
 
 import android.content.Context
+import android.util.Log
 import app.spinel.downloader.core.ConvertTarget
 import app.spinel.downloader.core.Errors
 import app.spinel.downloader.core.YtError
@@ -118,6 +119,7 @@ class Engine(private val context: Context, private val auth: Auth) {
             setupState.value = Setup.Ready
             true
         } catch (e: Exception) {
+            Log.w(TAG, "Set-up failed", e)
             setupState.value = Setup.Failed(
                 if (e is UpdateFailed) "Could not get the download engine."
                 else "The download tools could not be unpacked. Free some storage space.",
@@ -463,6 +465,7 @@ class Engine(private val context: Context, private val auth: Auth) {
     companion object {
         private const val RELEASES = "https://github.com/yt-dlp/yt-dlp/releases"
         private const val KEY_VERSION = "ytdlp_version"
+        private const val TAG = "Spinel"
         private const val PROGRESS_TEMPLATE =
             "download:PROG|%(progress.status)s|%(info.format_id)s|%(progress.downloaded_bytes)s|%(progress.speed)s|%(progress.eta)s"
     }

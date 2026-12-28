@@ -148,7 +148,8 @@ fun PreviewCard(model: MainModel, p: Preview, settings: Settings, signedIn: Bool
             }
         }
 
-        if (!p.needsSignIn) {
+        run {
+            // The picture needs no analysis and no sign-in, so it can always be saved.
             Spacer(Modifier.height(4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                 when (val t = p.thumb) {

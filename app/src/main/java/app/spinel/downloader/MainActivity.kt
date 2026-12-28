@@ -94,6 +94,11 @@ class MainActivity : ComponentActivity() {
         (application as Spinel).visible = true
     }
 
+    override fun onResume() {
+        super.onResume()
+        model.resumed()
+    }
+
     override fun onStop() {
         (application as Spinel).visible = false
         super.onStop()
