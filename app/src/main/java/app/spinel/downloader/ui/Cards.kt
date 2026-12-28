@@ -173,11 +173,12 @@ fun PreviewCard(model: MainModel, p: Preview, settings: Settings, signedIn: Bool
 @Composable
 private fun Options(model: MainModel, settings: Settings) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ToggleChip("Audio only", settings.audioOnly, { on -> model.update { it.copy(audioOnly = on) } })
+        // The question mark belongs to Editor-friendly, so the two stay on one line.
         Row(verticalAlignment = Alignment.CenterVertically) {
             ToggleChip("Editor-friendly", settings.editor, { on -> model.update { it.copy(editor = on) } })
             IconBtn(Icons.Help, "What is Editor-friendly?", { model.editorHelp = true }, size = 40.dp, iconSize = 20.dp)
         }
-        ToggleChip("Audio only", settings.audioOnly, { on -> model.update { it.copy(audioOnly = on) } })
     }
 }
 
