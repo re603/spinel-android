@@ -40,6 +40,10 @@ fun safeName(title: String): String {
         }
     }.joinToString("")
     val collapsed = cleaned.split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
-    val trimmed = collapsed.trim('.', ' ').take(150).trim('.', ' ')
-    return trimmed.ifEmpty { "video" }
+    // Android limits a file name to 255 bytes, not characters: titles in
+    // scripts that take three bytes a letter must be cut shorter.
+    var kept = collapsed.trim('.', ' ').take(150)
+    while (kept.toByteArray(Charsets.UTF_8).size > 180) kept = kept.dropLast(1)
+    if (kept.isNotEmpty() && kept.last().isHighSurrogate()) kept = kept.dropLast(1)
+    return kept.trim('.', ' ').ifEmpty { "video" }
 }
