@@ -1,10 +1,12 @@
 package app.spinel.downloader.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -39,6 +42,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.spinel.downloader.core.Links
@@ -53,9 +58,8 @@ import kotlin.math.roundToInt
 // ------------------------------------------------------------ one video
 
 @Composable
-fun PreviewCard(model: MainModel, p: Preview, settings: Settings, signedIn: Boolean, ready: Boolean) {
+fun PreviewCard(model: MainModel, p: Preview, settings: Settings, signedIn: Boolean, ready: Boolean, tablet: Boolean) {
     val c = Ui.colors
-    var pickQuality by remember { mutableStateOf(false) }
     val analysis = p.analysis
     Panel {
         Row(verticalAlignment = Alignment.Top) {
@@ -111,10 +115,13 @@ fun PreviewCard(model: MainModel, p: Preview, settings: Settings, signedIn: Bool
                 if (settings.audioOnly) {
                     Field("Audio", joinDots(audio?.detail ?: "No audio stream", formatSize(audio?.size)), null)
                 } else {
-                    Field(
+                    QualityField(
                         chosen?.let { "${it.resolution}p" } ?: "Quality",
                         chosen?.let { joinDots(it.detail, formatSize(it.size)) } ?: "No video stream",
-                        onClick = if (offers.size > 1) ({ pickQuality = true }) else null,
+                        rows = offers.map { Triple(it.resolution, "${it.resolution}p", joinDots(it.detail, formatSize(it.size))) },
+                        selected = chosen?.resolution,
+                        onPick = { model.resolution = it },
+                        tablet = tablet,
                     )
                     if (chosen?.converts == true) {
                         Spacer(Modifier.height(6.dp))
@@ -134,17 +141,6 @@ fun PreviewCard(model: MainModel, p: Preview, settings: Settings, signedIn: Bool
                     icon = Icons.Download,
                     enabled = if (settings.audioOnly) audio != null else chosen != null,
                 )
-                if (pickQuality) {
-                    QualitySheet(
-                        rows = offers.map { Triple(it.resolution, "${it.resolution}p", joinDots(it.detail, formatSize(it.size))) },
-                        selected = chosen?.resolution,
-                        onPick = {
-                            model.resolution = it
-                            pickQuality = false
-                        },
-                        onDismiss = { pickQuality = false },
-                    )
-                }
             }
         }
 
@@ -210,6 +206,76 @@ private fun Field(name: String, value: String, onClick: (() -> Unit)?) {
     }
 }
 
+/**
+ * The quality field with its list of choices. On a phone the list slides up
+ * from the bottom edge, where the thumb is; on a tablet that edge is far
+ * away, so the list opens right under the field.
+ */
+@Composable
+private fun <T> QualityField(
+    name: String,
+    value: String,
+    rows: List<Triple<T, String, String>>,
+    selected: T?,
+    onPick: (T) -> Unit,
+    tablet: Boolean,
+) {
+    val c = Ui.colors
+    var open by remember { mutableStateOf(false) }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        Field(name, value, onClick = if (rows.size > 1) ({ open = true }) else null)
+        if (tablet) {
+            DropdownMenu(
+                expanded = open,
+                onDismissRequest = { open = false },
+                modifier = Modifier.width(maxWidth).heightIn(max = 480.dp),
+                offset = DpOffset(0.dp, 6.dp),
+                shape = ControlShape,
+                containerColor = c.panel,
+                tonalElevation = 0.dp,
+                shadowElevation = 12.dp,
+                border = BorderStroke(1.dp, c.line),
+            ) {
+                for ((choice, label, detail) in rows) {
+                    QualityRow(label, detail, choice == selected, 14.dp) {
+                        onPick(choice)
+                        open = false
+                    }
+                }
+            }
+        }
+    }
+    if (open && !tablet) {
+        QualitySheet(
+            rows = rows,
+            selected = selected,
+            onPick = {
+                onPick(it)
+                open = false
+            },
+            onDismiss = { open = false },
+        )
+    }
+}
+
+@Composable
+private fun QualityRow(name: String, detail: String, on: Boolean, side: Dp, onClick: () -> Unit) {
+    val c = Ui.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .background(if (on) c.panel2 else Color.Transparent)
+            .padding(horizontal = side, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(name, Modifier.width(92.dp), color = c.fg, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(detail, Modifier.weight(1f), color = c.muted, fontSize = 14.sp, lineHeight = 18.sp)
+        if (on) Icon(Icons.Check, null, Modifier.size(20.dp), tint = c.accent)
+    }
+}
+
 /** The list of qualities, sliding up from the bottom edge where the thumb is. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -234,20 +300,7 @@ private fun <T> QualitySheet(
         )
         LazyColumn(Modifier.navigationBarsPadding(), contentPadding = PaddingValues(bottom = 12.dp)) {
             itemsIndexed(rows) { _, (value, name, detail) ->
-                val on = value == selected
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .clickable(role = Role.RadioButton) { onPick(value) }
-                        .background(if (on) c.panel2 else Color.Transparent)
-                        .padding(horizontal = 20.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(name, Modifier.width(92.dp), color = c.fg, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Text(detail, Modifier.weight(1f), color = c.muted, fontSize = 14.sp, lineHeight = 18.sp)
-                    if (on) Icon(Icons.Check, null, Modifier.size(20.dp), tint = c.accent)
-                }
+                QualityRow(name, detail, value == selected, 20.dp) { onPick(value) }
             }
         }
     }
@@ -256,9 +309,16 @@ private fun <T> QualitySheet(
 // ------------------------------------------------------------ playlists
 
 @Composable
-fun PlaylistCard(model: MainModel, l: PlaylistView, settings: Settings, signedIn: Boolean, ready: Boolean) {
+fun PlaylistCard(
+    model: MainModel,
+    l: PlaylistView,
+    settings: Settings,
+    signedIn: Boolean,
+    ready: Boolean,
+    tablet: Boolean,
+    listHeight: Dp,
+) {
     val c = Ui.colors
-    var pickQuality by remember { mutableStateOf(false) }
     val data = l.data
     Panel(padding = PaddingValues(0.dp)) {
         Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp)) {
@@ -304,7 +364,7 @@ fun PlaylistCard(model: MainModel, l: PlaylistView, settings: Settings, signedIn
         }
         if (data != null && !l.needsSignIn && l.error == null) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 336.dp)) {
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = listHeight)) {
                 itemsIndexed(data.entries, key = { _, e -> e.id }) { i, e ->
                     val on = e.id in l.picked
                     Row(
@@ -333,11 +393,16 @@ fun PlaylistCard(model: MainModel, l: PlaylistView, settings: Settings, signedIn
             Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
             Column(Modifier.padding(14.dp)) {
                 if (!settings.audioOnly) {
-                    Field(
+                    QualityField(
                         qualityName(model.listQuality),
                         if (model.listQuality == 0) "The best each video has"
                         else "Videos without it get their best below it",
-                        onClick = { pickQuality = true },
+                        rows = PLAYLIST_QUALITIES.map {
+                            Triple(it, qualityName(it), if (it == 0) "The best each video has" else "")
+                        },
+                        selected = model.listQuality,
+                        onPick = { model.listQuality = it },
+                        tablet = tablet,
                     )
                     Spacer(Modifier.height(12.dp))
                 }
@@ -368,19 +433,6 @@ fun PlaylistCard(model: MainModel, l: PlaylistView, settings: Settings, signedIn
                         }
                     }
                 }
-            }
-            if (pickQuality) {
-                QualitySheet(
-                    rows = PLAYLIST_QUALITIES.map {
-                        Triple(it, qualityName(it), if (it == 0) "The best each video has" else "")
-                    },
-                    selected = model.listQuality,
-                    onPick = {
-                        model.listQuality = it
-                        pickQuality = false
-                    },
-                    onDismiss = { pickQuality = false },
-                )
             }
         }
     }

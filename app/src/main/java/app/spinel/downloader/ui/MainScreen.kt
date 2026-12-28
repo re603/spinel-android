@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,7 +49,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -56,6 +61,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,6 +74,12 @@ import app.spinel.downloader.engine.Setup
 
 /** Two panes side by side from this width on (tablets, and phones held sideways). */
 private val WIDE = 840.dp
+
+/** On a large tablet the two panes stay this wide together, centred, instead of stretching. */
+private val WIDEST = 1280.dp
+
+/** A playlist shows this much of its list on a phone: six videos. */
+private val LIST_HEIGHT = 336.dp
 
 @Composable
 fun MainScreen(model: MainModel) {
@@ -85,8 +97,20 @@ fun MainScreen(model: MainModel) {
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         val wide = maxWidth >= WIDE
+        // A tablet has room for more of a playlist, and in a short window
+        // for less: there the whole card, with its button, fits the screen.
+        val tablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
+        val listHeight = if (tablet) (maxHeight - 452.dp).coerceIn(224.dp, 560.dp) else LIST_HEIGHT
+        // A tablet held upright has its camera notch on a side edge. The
+        // margin there is as wide as the notch already, so it is not added
+        // to it: both sides of the screen keep the same margin.
+        val insets = WindowInsets.safeDrawing.asPaddingValues()
+        val direction = LocalLayoutDirection.current
+        val edge = if (wide) 24.dp else 16.dp
+        val startEdge = if (tablet) (edge - insets.calculateStartPadding(direction)).coerceAtLeast(0.dp) else edge
+        val endEdge = if (tablet) (edge - insets.calculateEndPadding(direction)).coerceAtLeast(0.dp) else edge
         val cards: LazyListScope.() -> Unit = {
-            cards(model, settings, signedIn, setup)
+            cards(model, settings, signedIn, setup, tablet, listHeight)
         }
         // A new link's card is the first thing in the list: bring it into
         // view, wherever the list was scrolled to.
@@ -96,8 +120,8 @@ fun MainScreen(model: MainModel) {
             if (shown != null) cardList.animateScrollToItem(0)
         }
         if (wide) {
-            Row(Modifier.fillMaxSize()) {
-                Column(Modifier.weight(0.46f).fillMaxHeight().padding(start = 24.dp, end = 12.dp)) {
+            Row(Modifier.align(Alignment.TopCenter).widthIn(max = WIDEST).fillMaxSize()) {
+                Column(Modifier.weight(0.46f).fillMaxHeight().padding(start = startEdge, end = 12.dp)) {
                     Header(model, signedIn, account)
                     LinkField(model)
                     LazyColumn(
@@ -112,7 +136,7 @@ fun MainScreen(model: MainModel) {
                         }
                     }
                 }
-                Column(Modifier.weight(0.54f).fillMaxHeight().padding(start = 12.dp, end = 24.dp)) {
+                Column(Modifier.weight(0.54f).fillMaxHeight().padding(start = 12.dp, end = endEdge)) {
                     Row(Modifier.height(56.dp).padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Downloads", color = c.fg, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     }
@@ -137,7 +161,7 @@ fun MainScreen(model: MainModel) {
                     .align(Alignment.TopCenter)
                     .widthIn(max = 680.dp)
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp),
+                    .padding(start = startEdge, end = endEdge),
             ) {
                 Header(model, signedIn, account)
                 LinkField(model)
@@ -170,7 +194,14 @@ fun MainScreen(model: MainModel) {
 }
 
 /** Notices, set-up and the card for the link that was entered. */
-private fun LazyListScope.cards(model: MainModel, settings: Settings, signedIn: Boolean, setup: Setup) {
+private fun LazyListScope.cards(
+    model: MainModel,
+    settings: Settings,
+    signedIn: Boolean,
+    setup: Setup,
+    tablet: Boolean,
+    listHeight: Dp,
+) {
     if (signedIn && !settings.accountNoteSeen) {
         item("account-note") {
             Panel {
@@ -208,8 +239,8 @@ private fun LazyListScope.cards(model: MainModel, settings: Settings, signedIn: 
         else -> Unit
     }
     val ready = setup == Setup.Ready
-    model.preview?.let { p -> item("preview") { PreviewCard(model, p, settings, signedIn, ready) } }
-    model.list?.let { l -> item("playlist") { PlaylistCard(model, l, settings, signedIn, ready) } }
+    model.preview?.let { p -> item("preview") { PreviewCard(model, p, settings, signedIn, ready, tablet) } }
+    model.list?.let { l -> item("playlist") { PlaylistCard(model, l, settings, signedIn, ready, tablet, listHeight) } }
 }
 
 private fun LazyListScope.queue(model: MainModel, jobs: List<Job>, signedIn: Boolean) {

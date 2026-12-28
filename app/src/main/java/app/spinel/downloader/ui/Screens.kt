@@ -46,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -94,7 +95,9 @@ fun Sheet(
             Column(
                 Modifier
                     .widthIn(max = 560.dp)
-                    .heightIn(max = 760.dp)
+                    // A page of text is as tall as it needs to be, up to the
+                    // screen; the sign-in page has no height of its own.
+                    .heightIn(max = if (scroll) Dp.Unspecified else 760.dp)
                     .clip(RoundedCornerShape(20.dp))
                     .background(c.bg)
                     .border(1.dp, c.line, RoundedCornerShape(20.dp))
