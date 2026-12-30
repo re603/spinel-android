@@ -11,7 +11,7 @@ Share a link to it, pick a quality, download.
 - **Keeps going in the background.** Downloads continue, with a progress notification, while you use other apps.
 - **Light and dark.** Follows the device, or choose one yourself.
 
-There is also a [Windows version](https://github.com/re603/spinel-youtube-downloader).
+There is also a [Windows version](https://github.com/re603/spinel-windows).
 
 ## Install
 
