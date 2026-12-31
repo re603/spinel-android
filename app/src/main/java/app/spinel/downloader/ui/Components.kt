@@ -116,7 +116,10 @@ fun PrimaryButton(
     }
 }
 
-/** A plain button for secondary actions. */
+/**
+ * A plain button for secondary actions. While `busy` it shows that its
+ * work is running and cannot be tapped again.
+ */
 @Composable
 fun QuietButton(
     text: String,
@@ -124,20 +127,36 @@ fun QuietButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     height: Dp = 44.dp,
+    icon: ImageVector? = null,
+    iconTint: Color = Ui.colors.muted,
+    busy: Boolean = false,
 ) {
     val c = Ui.colors
-    Box(
+    Row(
         modifier
             .height(height)
             .alpha(if (enabled) 1f else 0.5f)
             .clip(ControlShape)
             .background(c.panel2)
             .border(1.dp, c.line, ControlShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled && !busy, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.Center,
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, color = c.fg, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        if (busy) {
+            Spinner(size = 16.dp)
+            Spacer(Modifier.width(10.dp))
+        } else if (icon != null) {
+            Icon(icon, null, Modifier.size(18.dp), tint = iconTint)
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(
+            text,
+            Modifier.weight(1f, fill = false),
+            color = c.fg, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

@@ -40,5 +40,6 @@ object Icons {
     val Share by lazy { line("M12 15V4m0 0L8 8m4-4l4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5") }
     val Check by lazy { line("M5 12.5l4.5 4.5L19 7.5", 2.2f) }
     val Music by lazy { line("M9 18V6l10-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z") }
+    val Picture by lazy { line("M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3.5 16.5l4.3-4.3a2 2 0 0 1 2.8 0l7.4 7.4M14.5 15.5l1.3-1.3a2 2 0 0 1 2.8 0l2 2M14.4 8.6a1.1 1.1 0 1 0 2.2 0 1.1 1.1 0 0 0-2.2 0z") }
     val Trash by lazy { line("M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5") }
 }

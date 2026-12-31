@@ -146,15 +146,23 @@ fun PreviewCard(model: MainModel, p: Preview, settings: Settings, signedIn: Bool
 
         run {
             // The picture needs no analysis and no sign-in, so it can always be saved.
-            Spacer(Modifier.height(4.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                when (val t = p.thumb) {
-                    ThumbState.Idle -> TextLink("Save only the thumbnail", model::saveThumbnail, color = c.muted)
-                    ThumbState.Saving -> TextLink("Saving the thumbnail…", {}, enabled = false)
-                    is ThumbState.Saved -> TextLink("Thumbnail saved. Open it", model::saveThumbnail)
-                    is ThumbState.Failed -> TextLink(t.message, model::saveThumbnail, color = c.accent)
-                }
-            }
+            val t = p.thumb
+            // Under a button it sits close; under the "looking for qualities" line it needs air.
+            val waiting = analysis == null && !p.needsSignIn && p.error == null
+            Spacer(Modifier.height(if (waiting) 14.dp else 8.dp))
+            QuietButton(
+                when (t) {
+                    ThumbState.Saving -> "Saving the thumbnail…"
+                    is ThumbState.Saved -> "Thumbnail saved · Open it"
+                    else -> "Save only the thumbnail"
+                },
+                model::saveThumbnail,
+                Modifier.fillMaxWidth(),
+                icon = if (t is ThumbState.Saved) Icons.Check else Icons.Picture,
+                iconTint = if (t is ThumbState.Saved) c.ok else c.muted,
+                busy = t == ThumbState.Saving,
+            )
+            if (t is ThumbState.Failed) ThumbnailProblem(t.message)
             if (p.playlist != null) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                     TextLink("This video is in a playlist. Show the playlist", { model.openPlaylist(p.playlist) }, color = c.muted)
@@ -162,6 +170,13 @@ fun PreviewCard(model: MainModel, p: Preview, settings: Settings, signedIn: Bool
             }
         }
     }
+}
+
+/** Why the picture could not be saved, under the button that saves it. */
+@Composable
+private fun ThumbnailProblem(message: String) {
+    Spacer(Modifier.height(8.dp))
+    Text(message, color = Ui.colors.accent, fontSize = 13.sp, lineHeight = 18.sp)
 }
 
 /** The two switches every download shares. */
@@ -420,18 +435,26 @@ fun PlaylistCard(
                     icon = Icons.Download,
                     enabled = n > 0,
                 )
-                Spacer(Modifier.height(4.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    when (val t = model.listThumbs) {
-                        ListThumbs.Idle ->
-                            TextLink("Save only the thumbnails", model::saveListThumbnails, color = c.muted, enabled = n > 0)
-                        is ListThumbs.Saving -> TextLink("Saving thumbnails… ${t.done} of ${t.total}", {}, enabled = false)
-                        is ListThumbs.Saved -> when {
-                            t.saved == 0 -> TextLink(t.message.ifEmpty { "Could not save the thumbnails." }, model::saveListThumbnails, color = c.accent)
-                            t.saved < t.total -> TextLink("${t.saved} of ${t.total} thumbnails saved. Show them", model::saveListThumbnails)
-                            else -> TextLink("${t.saved} thumbnails saved. Show them", model::saveListThumbnails)
-                        }
-                    }
+                Spacer(Modifier.height(8.dp))
+                val t = model.listThumbs
+                val saved = (t as? ListThumbs.Saved)?.saved ?: 0
+                QuietButton(
+                    when {
+                        t is ListThumbs.Saving -> "Saving thumbnails… ${t.done} of ${t.total}"
+                        t is ListThumbs.Saved && saved > 0 && saved < t.total -> "${t.saved} of ${t.total} saved · Show them"
+                        saved == 1 -> "1 thumbnail saved · Show it"
+                        saved > 0 -> "$saved thumbnails saved · Show them"
+                        else -> "Save only the thumbnails"
+                    },
+                    model::saveListThumbnails,
+                    Modifier.fillMaxWidth(),
+                    enabled = n > 0 || saved > 0 || t is ListThumbs.Saving,
+                    icon = if (saved > 0) Icons.Check else Icons.Picture,
+                    iconTint = if (saved > 0) c.ok else c.muted,
+                    busy = t is ListThumbs.Saving,
+                )
+                if (t is ListThumbs.Saved && saved == 0) {
+                    ThumbnailProblem(t.message.ifEmpty { "Could not save the thumbnails." })
                 }
             }
         }

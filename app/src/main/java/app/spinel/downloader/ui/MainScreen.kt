@@ -100,7 +100,7 @@ fun MainScreen(model: MainModel) {
         // A tablet has room for more of a playlist, and in a short window
         // for less: there the whole card, with its button, fits the screen.
         val tablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
-        val listHeight = if (tablet) (maxHeight - 452.dp).coerceIn(224.dp, 560.dp) else LIST_HEIGHT
+        val listHeight = if (tablet) (maxHeight - 460.dp).coerceIn(224.dp, 560.dp) else LIST_HEIGHT
         // A tablet held upright has its camera notch on a side edge. The
         // margin there is as wide as the notch already, so it is not added
         // to it: both sides of the screen keep the same margin.
