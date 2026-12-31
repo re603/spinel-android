@@ -378,9 +378,18 @@ private fun ShareHint() {
     }
 }
 
-/** YouTube asked for sign-in: what happened and the button that fixes it. */
+/**
+ * YouTube asked for sign-in: what happened and the button that fixes it.
+ * `before` is whatever else the card offers; it goes above the button,
+ * which stays the last thing in the card.
+ */
 @Composable
-fun SignInNotice(what: String, signedIn: Boolean, onSignIn: () -> Unit) {
+fun SignInNotice(
+    what: String,
+    signedIn: Boolean,
+    before: (@Composable () -> Unit)? = null,
+    onSignIn: () -> Unit,
+) {
     val c = Ui.colors
     Column(Modifier.fillMaxWidth()) {
         Text(
@@ -389,6 +398,10 @@ fun SignInNotice(what: String, signedIn: Boolean, onSignIn: () -> Unit) {
             color = c.fg, fontSize = 14.sp, lineHeight = 20.sp,
         )
         Spacer(Modifier.height(12.dp))
+        if (before != null) {
+            before()
+            Spacer(Modifier.height(8.dp))
+        }
         PrimaryButton(if (signedIn) "Sign in again" else "Sign in to YouTube", onSignIn, Modifier.fillMaxWidth())
     }
 }

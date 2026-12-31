@@ -93,11 +93,18 @@ fun PreviewCard(model: MainModel, p: Preview, settings: Settings, signedIn: Bool
         }
         Spacer(Modifier.height(14.dp))
 
+        // The card always ends with its main button. Saving only the picture
+        // needs no analysis and no sign-in, so it is offered in every state,
+        // just above that button.
         when {
-            p.needsSignIn -> SignInNotice("video", signedIn) { model.showSignIn = true }
+            p.needsSignIn -> SignInNotice("video", signedIn, before = { ThumbnailButton(model, p.thumb) }) {
+                model.showSignIn = true
+            }
             p.error != null -> {
                 Text(p.error, color = c.fg, fontSize = 14.sp, lineHeight = 20.sp)
                 Spacer(Modifier.height(12.dp))
+                ThumbnailButton(model, p.thumb)
+                Spacer(Modifier.height(8.dp))
                 QuietButton("Try again", model::retryAnalysis, Modifier.fillMaxWidth())
             }
             analysis == null -> {
@@ -107,6 +114,8 @@ fun PreviewCard(model: MainModel, p: Preview, settings: Settings, signedIn: Bool
                 )
                 Spacer(Modifier.height(10.dp))
                 Bar(null)
+                Spacer(Modifier.height(14.dp))
+                ThumbnailButton(model, p.thumb)
             }
             else -> {
                 val offers = model.offers(settings)
@@ -134,7 +143,6 @@ fun PreviewCard(model: MainModel, p: Preview, settings: Settings, signedIn: Bool
                 Spacer(Modifier.height(12.dp))
                 Options(model, settings)
                 Spacer(Modifier.height(14.dp))
-                // Download closes the card; saving only the picture sits just above it.
                 ThumbnailButton(model, p.thumb)
                 Spacer(Modifier.height(8.dp))
                 PrimaryButton(
@@ -147,15 +155,6 @@ fun PreviewCard(model: MainModel, p: Preview, settings: Settings, signedIn: Bool
             }
         }
 
-        // The picture needs no analysis and no sign-in, so it can be saved
-        // even when the video cannot be downloaded.
-        val downloadable = analysis != null && !p.needsSignIn && p.error == null
-        if (!downloadable) {
-            // Under a button it sits close; under the "looking for qualities" line it needs air.
-            val waiting = analysis == null && !p.needsSignIn && p.error == null
-            Spacer(Modifier.height(if (waiting) 14.dp else 8.dp))
-            ThumbnailButton(model, p.thumb)
-        }
         if (p.playlist != null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                 TextLink("This video is in a playlist. Show the playlist", { model.openPlaylist(p.playlist) }, color = c.muted)
@@ -166,7 +165,7 @@ fun PreviewCard(model: MainModel, p: Preview, settings: Settings, signedIn: Bool
 
 /** Saves the video's picture alone, and says how that went. */
 @Composable
-private fun ThumbnailButton(model: MainModel, t: ThumbState) {
+private fun ThumbnailButton(model: MainModel, t: ThumbState) = Column {
     val c = Ui.colors
     QuietButton(
         when (t) {
