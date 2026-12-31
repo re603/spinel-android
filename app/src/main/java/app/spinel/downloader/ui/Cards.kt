@@ -134,6 +134,9 @@ fun PreviewCard(model: MainModel, p: Preview, settings: Settings, signedIn: Bool
                 Spacer(Modifier.height(12.dp))
                 Options(model, settings)
                 Spacer(Modifier.height(14.dp))
+                // Download closes the card; saving only the picture sits just above it.
+                ThumbnailButton(model, p.thumb)
+                Spacer(Modifier.height(8.dp))
                 PrimaryButton(
                     "Download",
                     model::startDownload,
@@ -144,32 +147,40 @@ fun PreviewCard(model: MainModel, p: Preview, settings: Settings, signedIn: Bool
             }
         }
 
-        run {
-            // The picture needs no analysis and no sign-in, so it can always be saved.
-            val t = p.thumb
+        // The picture needs no analysis and no sign-in, so it can be saved
+        // even when the video cannot be downloaded.
+        val downloadable = analysis != null && !p.needsSignIn && p.error == null
+        if (!downloadable) {
             // Under a button it sits close; under the "looking for qualities" line it needs air.
             val waiting = analysis == null && !p.needsSignIn && p.error == null
             Spacer(Modifier.height(if (waiting) 14.dp else 8.dp))
-            QuietButton(
-                when (t) {
-                    ThumbState.Saving -> "Saving the thumbnail…"
-                    is ThumbState.Saved -> "Thumbnail saved · Open it"
-                    else -> "Save only the thumbnail"
-                },
-                model::saveThumbnail,
-                Modifier.fillMaxWidth(),
-                icon = if (t is ThumbState.Saved) Icons.Check else Icons.Picture,
-                iconTint = if (t is ThumbState.Saved) c.ok else c.muted,
-                busy = t == ThumbState.Saving,
-            )
-            if (t is ThumbState.Failed) ThumbnailProblem(t.message)
-            if (p.playlist != null) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    TextLink("This video is in a playlist. Show the playlist", { model.openPlaylist(p.playlist) }, color = c.muted)
-                }
+            ThumbnailButton(model, p.thumb)
+        }
+        if (p.playlist != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                TextLink("This video is in a playlist. Show the playlist", { model.openPlaylist(p.playlist) }, color = c.muted)
             }
         }
     }
+}
+
+/** Saves the video's picture alone, and says how that went. */
+@Composable
+private fun ThumbnailButton(model: MainModel, t: ThumbState) {
+    val c = Ui.colors
+    QuietButton(
+        when (t) {
+            ThumbState.Saving -> "Saving the thumbnail…"
+            is ThumbState.Saved -> "Thumbnail saved · Open it"
+            else -> "Save only the thumbnail"
+        },
+        model::saveThumbnail,
+        Modifier.fillMaxWidth(),
+        icon = if (t is ThumbState.Saved) Icons.Check else Icons.Picture,
+        iconTint = if (t is ThumbState.Saved) c.ok else c.muted,
+        busy = t == ThumbState.Saving,
+    )
+    if (t is ThumbState.Failed) ThumbnailProblem(t.message)
 }
 
 /** Why the picture could not be saved, under the button that saves it. */
@@ -424,18 +435,6 @@ fun PlaylistCard(
                 Options(model, settings)
                 Spacer(Modifier.height(14.dp))
                 val n = l.pickedCount
-                PrimaryButton(
-                    when {
-                        n == 0 -> "Nothing selected"
-                        settings.audioOnly -> if (n == 1) "Download 1 audio file" else "Download $n audio files"
-                        else -> if (n == 1) "Download 1 video" else "Download $n videos"
-                    },
-                    model::startPlaylist,
-                    Modifier.fillMaxWidth(),
-                    icon = Icons.Download,
-                    enabled = n > 0,
-                )
-                Spacer(Modifier.height(8.dp))
                 val t = model.listThumbs
                 val saved = (t as? ListThumbs.Saved)?.saved ?: 0
                 QuietButton(
@@ -456,6 +455,18 @@ fun PlaylistCard(
                 if (t is ListThumbs.Saved && saved == 0) {
                     ThumbnailProblem(t.message.ifEmpty { "Could not save the thumbnails." })
                 }
+                Spacer(Modifier.height(8.dp))
+                PrimaryButton(
+                    when {
+                        n == 0 -> "Nothing selected"
+                        settings.audioOnly -> if (n == 1) "Download 1 audio file" else "Download $n audio files"
+                        else -> if (n == 1) "Download 1 video" else "Download $n videos"
+                    },
+                    model::startPlaylist,
+                    Modifier.fillMaxWidth(),
+                    icon = Icons.Download,
+                    enabled = n > 0,
+                )
             }
         }
     }
