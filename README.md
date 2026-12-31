@@ -33,12 +33,12 @@ Open source under the [GPL-3.0 license](LICENSE): free to use, change and share,
 ## Screenshots
 
 <p>
-  <img src="docs/screenshots/video.png" alt="A video ready to download, with running and finished downloads below it" width="32%">
-  <img src="docs/screenshots/playlist.png" alt="A playlist with its videos listed and selected" width="32%">
-  <img src="docs/screenshots/editor-friendly.png" alt="A video with Editor-friendly turned on" width="32%">
+  <img src="docs/screenshots/screen-video.png" alt="A video ready to download, with running and finished downloads below it" width="32%">
+  <img src="docs/screenshots/screen-playlist.png" alt="A playlist with its videos listed and selected" width="32%">
+  <img src="docs/screenshots/screen-editor-friendly.png" alt="A video with Editor-friendly turned on" width="32%">
 </p>
 <p>
-  <img src="docs/screenshots/editor-friendly-help.png" alt="The app's explanation of Editor-friendly" width="32%">
-  <img src="docs/screenshots/settings.png" alt="The settings" width="32%">
-  <img src="docs/screenshots/sign-in.png" alt="A video that YouTube wants a sign-in for, with the Sign in to YouTube button" width="32%">
+  <img src="docs/screenshots/screen-editor-friendly-help.png" alt="The app's explanation of Editor-friendly" width="32%">
+  <img src="docs/screenshots/screen-settings.png" alt="The settings" width="32%">
+  <img src="docs/screenshots/screen-sign-in.png" alt="A video that YouTube wants a sign-in for, with the Sign in to YouTube button" width="32%">
 </p>
