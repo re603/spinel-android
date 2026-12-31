@@ -81,6 +81,9 @@ private val WIDEST = 1280.dp
 /** A playlist shows this much of its list on a phone: six videos. */
 private val LIST_HEIGHT = 336.dp
 
+/** Everything on screen around a playlist's list: header, link field, the rest of the card, margins. */
+private val AROUND_LIST = 462.dp
+
 @Composable
 fun MainScreen(model: MainModel) {
     val c = Ui.colors
@@ -97,10 +100,18 @@ fun MainScreen(model: MainModel) {
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         val wide = maxWidth >= WIDE
-        // A tablet has room for more of a playlist, and in a short window
-        // for less: there the whole card, with its button, fits the screen.
+        // The whole playlist card, down to its button, should fit the
+        // screen. A tablet has room for more of the list; a phone shows six
+        // videos, or a little less where its screen is too short for that.
+        // Where not even four would fit (a phone held sideways) the card
+        // scrolls anyway and keeps its six.
         val tablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
-        val listHeight = if (tablet) (maxHeight - 460.dp).coerceIn(224.dp, 560.dp) else LIST_HEIGHT
+        val room = maxHeight - AROUND_LIST
+        val listHeight = when {
+            tablet -> room.coerceIn(224.dp, 560.dp)
+            room >= 224.dp -> minOf(room, LIST_HEIGHT)
+            else -> LIST_HEIGHT
+        }
         // A tablet held upright has its camera notch on a side edge. The
         // margin there is as wide as the notch already, so it is not added
         // to it: both sides of the screen keep the same margin.
