@@ -5,7 +5,7 @@ Share a link to it, pick a quality, download.
 
 **[Download for Android](https://github.com/re603/spinel-android/releases/latest)** · On a PC? Get [Spinel for Windows](https://github.com/re603/spinel-windows).
 
-![Spinel on a phone and on a tablet: a video ready to download, with running and finished downloads](docs/screenshots/hero.png)
+![Spinel on a phone and on a tablet: a video ready to download, with running and finished downloads](docs/screenshots/hero-dark.png)
 
 ## Features
 
