@@ -24,6 +24,15 @@ object Errors {
 
     const val NO_REASON = "The download engine stopped without saying why. Try again."
 
+    const val NO_STREAMS = "YouTube did not list this video's qualities. Try again in a moment."
+
+    /**
+     * True when yt-dlp found no stream it could use. While a video is only
+     * being looked up nothing has been chosen yet, so this means its streams
+     * could not be read at all, not that one quality has gone.
+     */
+    fun noStreams(stderr: String): Boolean = "requested format is not available" in stderr.lowercase()
+
     /** Reads yt-dlp's error output and says what kind of failure it was. */
     fun classify(stderr: String): YtError {
         val lower = stderr.lowercase()

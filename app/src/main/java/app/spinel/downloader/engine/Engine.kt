@@ -383,7 +383,15 @@ class Engine(private val context: Context, private val auth: Auth) {
      */
     suspend fun videoInfo(url: String): Pair<JsonObject, File> {
         suspend fun once(): Pair<JsonObject, File> {
-            val output = ytdlp(listOf("--no-playlist", "-J", "--", url))
+            val arguments = listOf("--no-playlist", "-J", "--", url)
+            var output = ytdlp(arguments)
+            if (output.code != 0 && Errors.noStreams(output.stderr)) {
+                // The streams could not be read. That happens when what was
+                // kept about YouTube's player no longer fits; the kept copy
+                // has been dropped by now, so a second run starts afresh.
+                output = ytdlp(arguments)
+                if (output.code != 0 && Errors.noStreams(output.stderr)) throw YtError.Other(Errors.NO_STREAMS)
+            }
             val info = parse(output)
             val file = File(tmp, "info-${runId.incrementAndGet()}.json")
             withContext(Dispatchers.IO) { file.writeText(output.stdout) }
